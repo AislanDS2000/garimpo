@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0820">
+<title>GARIMPO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fundo:#0b0820; --tela:#120d2e; --borda:#2c2360; --texto:#f2efff; --suave:#9a93c9; --apagado:#5a5390;
+    --neon:#a546ff; --neon2:#ffe14d; --ok:#3dff8a; --erro:#ff4d6d;
+    --pixel: "Press Start 2P", monospace; --corpo: "VT323", ui-monospace, monospace;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--fundo); color:var(--texto); font:22px/1.25 var(--corpo); }
+  /* linhas de TV antiga por cima de tudo */
+  body::after { content:""; position:fixed; inset:0; pointer-events:none; z-index:9;
+    background:repeating-linear-gradient(to bottom, rgba(0,0,0,.18) 0 1px, transparent 1px 3px); }
+  main { max-width:760px; margin:0 auto; padding:18px 16px 90px; }
+  .pixel { font-family:var(--pixel); }
+  /* caixa com borda "pixelada" (cantos em degrau) */
+  .caixa { background:var(--tela); position:relative; padding:14px; margin:14px 0;
+    box-shadow: 0 -4px 0 0 var(--borda), 0 4px 0 0 var(--borda), -4px 0 0 0 var(--borda), 4px 0 0 0 var(--borda); }
+  .caixa.neon { box-shadow: 0 -4px 0 0 var(--neon), 0 4px 0 0 var(--neon), -4px 0 0 0 var(--neon), 4px 0 0 0 var(--neon), 0 0 22px 2px color-mix(in srgb, var(--neon) 35%, transparent); }
+
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:6px 0 4px; }
+  .logo { font-family:var(--pixel); font-size:30px; letter-spacing:2px; color:var(--texto);
+    text-shadow: 3px 3px 0 var(--neon), 6px 6px 0 color-mix(in srgb, var(--neon) 40%, #000); }
+  .placar { font-family:var(--pixel); font-size:9px; color:var(--suave); text-align:right; line-height:1.9; }
+  .placar b { color:var(--neon2); font-weight:400; }
+  .sub { color:var(--suave); font-size:20px; margin:2px 0 6px; }
+  .pisca { animation:pisca 1s steps(1) infinite; } @keyframes pisca { 50% { opacity:0; } }
+
+  label.rot { font-family:var(--pixel); font-size:10px; color:var(--neon2); display:block; margin-bottom:10px; }
+  textarea { width:100%; min-height:110px; resize:vertical; background:#07051a; color:var(--texto); border:0; outline:0;
+    font:22px/1.2 var(--corpo); padding:10px; caret-color:var(--neon2);
+    box-shadow: inset 0 0 0 3px var(--borda); }
+  textarea:focus { box-shadow: inset 0 0 0 3px var(--neon); }
+  textarea::placeholder { color:var(--apagado); }
+  .dica { color:var(--apagado); font-size:18px; margin-top:6px; }
+
+  button { font-family:var(--pixel); font-size:12px; color:#0b0820; background:var(--neon2); border:0; padding:14px 16px; cursor:pointer;
+    box-shadow: 0 -3px 0 0 #b89a1c inset, 4px 4px 0 0 #000; text-transform:uppercase; }
+  button:active { transform:translate(2px, 2px); box-shadow: 0 -3px 0 0 #b89a1c inset, 2px 2px 0 0 #000; }
+  button.grande { width:100%; margin-top:12px; font-size:14px; padding:16px; }
+  button.leve { background:transparent; color:var(--suave); box-shadow: inset 0 0 0 3px var(--borda); font-size:9px; padding:10px 12px; }
+  button:disabled { opacity:.5; }
+  .linha { display:flex; gap:10px; flex-wrap:wrap; }
+
+  /* cartões de pesquisa */
+  .missao { cursor:pointer; }
+  .missao .titulo { font-size:23px; line-height:1.1; }
+  .missao .meta { color:var(--suave); font-size:18px; margin-top:6px; }
+  .etq { font-family:var(--pixel); font-size:8px; padding:5px 6px; margin-right:8px; background:var(--borda); color:var(--suave); vertical-align:2px; }
+  .etq.ok { background:var(--ok); color:#06210f; } .etq.erro { background:var(--erro); color:#2a0410; }
+  .etq.vai { background:var(--neon); color:#fff; }
+  /* barra de vida: 5 fases */
+  .fases { display:flex; gap:4px; margin-top:10px; }
+  .fases i { flex:1; height:10px; background:#07051a; box-shadow: inset 0 0 0 2px var(--borda); }
+  .fases i.feita { background:var(--neon); box-shadow:none; }
+  .fases i.agora { background:var(--neon2); box-shadow:none; animation:pisca .8s steps(1) infinite; }
+
+  /* detalhe */
+  .nomes-fases { display:flex; justify-content:space-between; font-family:var(--pixel); font-size:7px; color:var(--apagado); margin-top:6px; }
+  .nomes-fases span.ativa { color:var(--neon2); } .nomes-fases span.feita { color:var(--neon); }
+  #relatorio { font-size:21px; line-height:1.3; }
+  #relatorio h2 { font-family:var(--pixel); font-size:12px; color:var(--neon2); margin:26px 0 10px; line-height:1.6; }
+  #relatorio h3, #relatorio h4 { font-family:var(--pixel); font-size:10px; color:var(--neon); margin:18px 0 8px; line-height:1.6; }
+  #relatorio p { margin:8px 0; }
+  #relatorio ul { padding-left:0; list-style:none; margin:8px 0; }
+  #relatorio li { padding-left:22px; position:relative; margin:6px 0; }
+  #relatorio li::before { content:"▶"; position:absolute; left:0; color:var(--neon); font-size:15px; top:2px; }
+  #relatorio b { color:var(--neon2); font-weight:400; }
+  #relatorio a { color:#7fe6ff; word-break:break-word; }
+  .vazio { text-align:center; color:var(--suave); padding:26px 8px; }
+  .vazio .pixel { font-size:11px; color:var(--neon2); line-height:1.8; }
+  .rodape { font-family:var(--pixel); font-size:8px; color:var(--apagado); text-align:center; margin-top:26px; line-height:2; }
+  .oculto { display:none !important; }
+  input.codigo { width:100%; font:30px var(--pixel); letter-spacing:14px; text-align:center; background:#07051a; color:var(--neon2);
+    border:0; outline:0; padding:14px; box-shadow: inset 0 0 0 3px var(--borda); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo">GARIMPO</div>
+    <div class="placar" id="placar">P1 <b>READY</b><br><span id="temp">--°C</span></div>
+  </header>
+  <div class="sub">agente de pesquisa<span class="pisca">_</span></div>
+
+  <!-- pareamento -->
+  <section id="parear" class="oculto">
+    <div class="caixa neon">
+      <label class="rot">► CONECTAR JOGADOR</label>
+      <div class="sub">Peça o código: ele aparece na telinha do Raspberry por 2 minutos.</div>
+      <div class="linha" style="margin:12px 0"><button class="leve" id="pedirCodigo">Pedir código</button></div>
+      <input class="codigo" id="codigo" inputmode="numeric" maxlength="4" placeholder="····">
+      <button class="grande" id="enviarCodigo">Entrar ▶</button>
+      <div class="dica" id="msgParear"></div>
+    </div>
+  </section>
+
+  <!-- lista -->
+  <section id="lista" class="oculto">
+    <div class="caixa neon">
+      <label class="rot" for="pedido">► NOVA MISSÃO</label>
+      <textarea id="pedido" placeholder="O que eu pesquiso pra você? Ex.: tendências de joalheria em prata para o Natal, o que está vendendo e ideias de post"></textarea>
+      <div class="dica">Dica: toque no 🎤 do teclado para falar (no PC: Windows + H).</div>
+      <button class="grande" id="pesquisar">Inserir ficha ▶ pesquisar</button>
+    </div>
+    <div id="pesquisas"></div>
+    <div class="rodape" id="saude"></div>
+    <div class="linha" style="justify-content:center;margin-top:14px">
+      <button class="leve" id="reiniciar">↻ Reiniciar</button>
+      <button class="leve" id="desligar" style="color:var(--erro);box-shadow:inset 0 0 0 3px var(--erro)">⏻ Desligar</button>
+    </div>
+  </section>
+
+  <!-- detalhe -->
+  <section id="detalhe" class="oculto">
+    <div class="linha"><button class="leve" id="voltar">◀ Voltar</button><button class="leve" id="copiar">Copiar</button><button class="leve" id="cancelar">Cancelar</button></div>
+    <div class="caixa neon">
+      <div class="missao"><div class="titulo" id="dTitulo"></div><div class="meta" id="dStatus"></div></div>
+      <div class="fases" id="dFases"></div>
+      <div class="nomes-fases" id="dNomes"></div>
+    </div>
+    <div class="caixa"><div id="relatorio"></div></div>
+  </section>
+</main>
+<script>
+const CORES = { azul:"#14b9ff", vermelho:"#ff2038", verde:"#1eff64", roxo:"#a546ff" };
+const FASES = ["planejando", "coletando", "triando", "escrevendo", "pronto"];
+const NOMES = ["PLANO", "COLETA", "TRIAGEM", "RELATÓRIO", "FIM"];
+let token = null;
+try { token = localStorage.getItem("tokenWifi"); } catch (e) {}
+let aberta = null, textoRelatorio = "";
+
+const $ = (id) => document.getElementById(id);
+const mostrar = (id) => ["parear", "lista", "detalhe"].forEach((s) => $(s).classList.toggle("oculto", s !== id));
+
+async function api(caminho, corpo) {
+  const r = await fetch(caminho, {
+    method: corpo ? "POST" : "GET",
+    headers: { "Content-Type": "application/json", ...(token ? { "X-Viko-Token": token } : {}) },
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  });
+  if (r.status === 401) { token = null; mostrar("parear"); throw new Error("sem acesso"); }
+  const dados = await r.json();
+  if (!r.ok) throw new Error(dados.erro || "erro");
+  return dados;
+}
+
+function esc(s) { return (s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function markdown(md) {
+  const linhas = esc(md).split("\n"); let html = "", lista = false;
+  const inline = (t) => t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|\s)\*(\S[^*]*?)\*(?=\s|$|[.,:;!?])/g, "$1<em>$2</em>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s)<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">link</a>');
+  for (const l of linhas) {
+    const item = l.match(/^\s*([-*]|\d+\.)\s+(.*)/);
+    if (item) { if (!lista) { html += "<ul>"; lista = true; } html += "<li>" + inline(item[2]) + "</li>"; continue; }
+    if (lista) { html += "</ul>"; lista = false; }
+    const h = l.match(/^(#{1,4})\s+(.*)/);
+    if (h) { const n = Math.min(h[1].length + 1, 4); html += `<h${n}>${inline(h[2])}</h${n}>`; }
+    else if (l.trim()) html += "<p>" + inline(l) + "</p>";
+  }
+  return html + (lista ? "</ul>" : "");
+}
+function etiqueta(etapa) {
+  const cls = etapa === "pronto" ? "ok" : (etapa === "erro" || etapa === "cancelada") ? "erro" : etapa === "na fila" ? "" : "vai";
+  const nome = { pronto: "CLEAR", erro: "GAME OVER", cancelada: "ABORT", "na fila": "NA FILA" }[etapa] || etapa.toUpperCase();
+  return `<span class="etq ${cls}">${esc(nome)}</span>`;
+}
+function fases(etapa, alvo) {
+  const i = FASES.indexOf(etapa);
+  return FASES.map((_, k) => `<i class="${etapa === "pronto" || k < i ? "feita" : k === i ? "agora" : ""}"></i>`).join("");
+}
+function quando(t) { return new Date(t * 1000).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); }
+
+async function carregarLista() {
+  const lista = await api("/api/pesquisas");
+  $("pesquisas").innerHTML = lista.map((p) => `
+    <div class="caixa missao" data-id="${p.id}">
+      <div class="titulo">${esc(p.pedido)}</div>
+      <div class="meta">${etiqueta(p.etapa)}${esc(p.erro || p.progresso || "")}</div>
+      <div class="fases">${fases(p.etapa)}</div>
+      <div class="meta" style="font-size:16px">#${p.id} · ${quando(p.criado)}</div>
+    </div>`).join("") || '<div class="vazio"><div class="pixel">NENHUMA MISSÃO AINDA</div><p>Escreva (ou fale) o que pesquisar e aperte o botão.</p></div>';
+  document.querySelectorAll("#pesquisas .missao").forEach((c) => c.onclick = () => abrir(c.dataset.id));
+  const rodando = lista.some((p) => FASES.includes(p.etapa) && p.etapa !== "pronto");
+  $("placar").innerHTML = `P1 <b>${rodando ? "PLAYING" : "READY"}</b><br><span id="temp">${$("temp")?.textContent || "--°C"}</span>`;
+  try {
+    const s = await api("/api/saude");
+    if (CORES[s.tema]) document.documentElement.style.setProperty("--neon", CORES[s.tema]);
+    $("temp").textContent = `${s.temp ?? "--"}°C`;
+    $("saude").innerHTML = `RASPBERRY ${s.temp ?? "?"}°C · ${s.memoria_livre_mb} MB · ${s.modo === "normal" ? "NORMAL" : "ECONÔMICO"}<br>` +
+      `FILA ${s.fila}${s.jev ? " · JEV ON" : ""}${s.telegram ? " · TELEGRAM ON" : ""}${s.gemini ? "" : " · FALTA CHAVE GEMINI"}` +
+      (s.aviso ? `<br><span style="color:var(--neon2);font-size:11px">${esc(s.aviso)}</span>` : "");
+  } catch (e) {}
+}
+
+async function abrir(id) {
+  aberta = id; mostrar("detalhe");
+  const p = await api("/api/pesquisas/" + id);
+  $("dTitulo").textContent = p.pedido;
+  $("dStatus").innerHTML = etiqueta(p.etapa) + esc(p.erro || p.progresso || "") + (p.n_itens ? ` · ${p.n_itens} itens` : "");
+  $("dFases").innerHTML = fases(p.etapa);
+  const i = FASES.indexOf(p.etapa);
+  $("dNomes").innerHTML = NOMES.map((n, k) => `<span class="${p.etapa === "pronto" || k < i ? "feita" : k === i ? "ativa" : ""}">${n}</span>`).join("");
+  textoRelatorio = p.relatorio || "";
+  $("relatorio").innerHTML = p.relatorio ? markdown(p.relatorio)
+    : '<div class="vazio"><div class="pixel">LOADING<span class="pisca">...</span></div><p>O relatório aparece aqui quando a missão terminar. Pode fechar o app: o garimpo continua trabalhando.</p></div>';
+  $("cancelar").classList.toggle("oculto", ["pronto", "erro", "cancelada"].includes(p.etapa));
+}
+
+setInterval(() => {
+  if (document.hidden || !$("parear").classList.contains("oculto")) return;
+  if (!$("detalhe").classList.contains("oculto") && aberta) abrir(aberta).catch(() => {});
+  else carregarLista().catch(() => {});
+}, 6000);
+
+$("pesquisar").onclick = async () => {
+  const pedido = $("pedido").value.trim(); if (!pedido) return $("pedido").focus();
+  $("pesquisar").disabled = true;
+  try { const r = await api("/api/pesquisas", { pedido }); $("pedido").value = ""; abrir(r.id); }
+  catch (e) { alert(e.message); }
+  $("pesquisar").disabled = false;
+};
+$("voltar").onclick = () => { aberta = null; mostrar("lista"); carregarLista(); };
+$("cancelar").onclick = async () => { if (confirm("Cancelar esta missão?")) { await api(`/api/pesquisas/${aberta}/cancelar`, {}); abrir(aberta); } };
+$("copiar").onclick = async () => { try { await navigator.clipboard.writeText(textoRelatorio); $("copiar").textContent = "Copiado!"; } catch (e) { $("copiar").textContent = "Falhou"; } setTimeout(() => $("copiar").textContent = "Copiar", 1500); };
+async function energia(acao) {
+  const aviso = acao === "desligar"
+    ? "Desligar o Raspberry?\n\nEle desliga com segurança (sem estragar o cartão). Para ligar de novo, tire da tomada e coloque de volta."
+    : "Reiniciar o Raspberry? Ele volta sozinho em cerca de 1 minuto.";
+  if (!confirm(aviso)) return;
+  const rodando = /PLAYING/.test($("placar").textContent);
+  if (rodando && !confirm("Tem pesquisa rodando. Ela continua quando ele ligar de novo. Seguir mesmo assim?")) return;
+  try {
+    await api("/api/energia", { acao });
+    document.body.innerHTML = `<main><div class="caixa neon" style="margin-top:40px;text-align:center">
+      <div class="pixel" style="font-size:14px;line-height:2;color:var(--neon2)">${acao === "desligar" ? "GAME OVER<br>DESLIGANDO..." : "CONTINUE?<br>REINICIANDO..."}</div>
+      <p>${acao === "desligar" ? "Espere a luz verde da placa parar de piscar antes de tirar da tomada." : "Atualize esta página em 1 minuto."}</p></div></main>`;
+  } catch (e) { alert(e.message); }
+}
+$("desligar").onclick = () => energia("desligar");
+$("reiniciar").onclick = () => energia("reiniciar");
+$("pedirCodigo").onclick = async () => { try { await api("/api/parear", {}); $("msgParear").textContent = "Código na telinha do Raspberry (vale 2 min)."; } catch (e) { $("msgParear").textContent = e.message; } };
+$("enviarCodigo").onclick = async () => {
+  try {
+    const r = await api("/api/parear", { codigo: $("codigo").value.trim() });
+    token = r.token; try { localStorage.setItem("tokenWifi", token); } catch (e) {}
+    mostrar("lista"); carregarLista();
+  } catch (e) { $("msgParear").textContent = e.message; }
+};
+
+// Entra direto (pelo Tailscale ou já pareado); se o Raspberry pedir código, aparece o pareamento
+mostrar("lista"); carregarLista().catch(() => {});
+</script>
+</body>
+</html>

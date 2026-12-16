@@ -1,0 +1,16 @@
+[Unit]
+Description=garimpo (agente de pesquisa)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/opt/garimpo
+ExecStart=/usr/bin/python3 -u /opt/garimpo/servico.py
+Restart=always
+RestartSec=5
+Nice=5
+MemoryMax=350M
+
+[Install]
+WantedBy=multi-user.target

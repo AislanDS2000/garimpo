@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.db
+*.log
+*.antes_*
+*_key.txt
+*_token.txt
+*.env
+mcp_segredo

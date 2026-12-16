@@ -1,0 +1,15 @@
+[Unit]
+Description=garimpo: tela da chuva de codigo (opcional, display no /dev/fb0)
+After=garimpo.service
+
+[Service]
+ExecStartPre=-/bin/sh -c 'setterm --blank 0 --powersave off --cursor off >/dev/tty1 2>&1'
+ExecStartPre=-/bin/dmesg -n 1
+ExecStart=/usr/bin/python3 -u /opt/garimpo/tela_guarda_chuva.py
+Restart=always
+RestartSec=5
+Nice=10
+MemoryMax=120M
+
+[Install]
+WantedBy=multi-user.target
