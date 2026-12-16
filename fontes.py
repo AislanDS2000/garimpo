@@ -231,6 +231,34 @@ def ler_pagina(url, limite=3500):
         return ""
 
 
+_META_RESUMO = [re.compile(p, re.I) for p in (
+    r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']+)',
+    r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:description',
+    r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)',
+    r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+name=["\']description')]
+
+
+def resumo_pagina(url, limite=600):
+    """O resumo que a própria matéria publica para compartilhamento (og:description). Lê só o começo da página."""
+    if not url.startswith("http") or "news.google.com" in url:
+        return ""
+    try:
+        pedido = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux armv7l) garimpo-leitor/1.0",
+                                                      "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8"})
+        with urllib.request.urlopen(pedido, timeout=10) as r:
+            if "html" not in (r.headers.get("Content-Type") or ""):
+                return ""
+            bruto, cod = r.read(150_000), r.headers.get_content_charset()
+        texto = bruto.decode(cod or "utf-8", "replace")
+        for padrao in _META_RESUMO:
+            m = padrao.search(texto)
+            if m and len(m.group(1).strip()) > 40:
+                return _limpar(m.group(1), limite)
+    except Exception:
+        pass
+    return ""
+
+
 def reddit_comentarios(url, limite=8):
     """Os comentários mais votados de um post do Reddit (opinião real), pela API oficial."""
     token = _token_reddit()

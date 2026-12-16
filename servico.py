@@ -170,7 +170,7 @@ class Pesquisa:
                       pj.preparar_proprias(plano.get("perguntas_jev")))
         self.triar(*argumentos)
         rodada2 = self.segunda_rodada(plano, argumentos)
-        self.achar_links()
+        self.achar_links(argumentos)
         segunda = self.conferente.terminar()
         j = self.jev.tokens
         numeros = {"segundos": round(time.time() - linha["criado"]), "jev": j,
@@ -314,10 +314,11 @@ class Pesquisa:
                     self.guardar(lista)
         self.progresso(f"Coleta pronta: {self.total()} itens")
 
-    def achar_links(self, quantos=LINKS_ACHAR):
-        """Os melhores itens que vieram só com o título (Google Notícias): procura a mesma matéria no Bing pelo
-        título e troca pelo link real, com o resumo. Só busca (RSS leve), não baixa página nenhuma."""
-        alvos = [l for l in ordenar(self.pid)[:MAX_PARA_RESULTADO] if "_so_titulo" in (l["metricas"] or "")]
+    def achar_links(self, argumentos=None, quantos=LINKS_ACHAR):
+        """Os melhores itens que vieram sem resumo ganham um: os do Google Notícias (só título) procuram a mesma
+        matéria no Bing; os que já têm o link real leem o resumo público da própria página (og:description).
+        Depois o Jev tria de novo só esses, agora com o resumo (julgar pelo título sozinho é chute)."""
+        alvos = [l for l in ordenar(self.pid)[:MAX_PARA_RESULTADO] if not (l["texto"] or "").strip()]
         alvos = alvos[:quantos]
         if not alvos:
             return
@@ -325,19 +326,25 @@ class Pesquisa:
         def procurar(l):
             if self.cancelada():
                 raise ia.Cancelado()
+            if "_so_titulo" not in (l["metricas"] or ""):          # já tem o link real: só falta o resumo
+                texto = fontes.resumo_pagina(l["url"])
+                return l, ({"url": l["url"], "texto": texto} if texto else None)
             veiculo = l["fonte"].split("·", 1)[-1].strip()
             ingles = not any(ord(c) > 127 for c in l["titulo"])
-            for consulta in (f'"{l["titulo"]}"', f'{l["titulo"]} {veiculo}'):
+            for consulta in (f'"{l["titulo"]}"', f'{l["titulo"]} {veiculo}', l["titulo"]):
                 achados = fontes.noticias_bing(consulta, idioma="en-US" if ingles else "pt-BR", limite=10)
-                indice = filtros.repetida(l["titulo"], [filtros.palavras(a["titulo"]) for a in achados], 0.55)
+                indice = filtros.repetida(l["titulo"], [filtros.palavras(a["titulo"]) for a in achados], 0.45)
                 if indice is not None and achados[indice]["url"]:
-                    return l, achados[indice]
+                    a = dict(achados[indice])
+                    if len(a["texto"] or "") < 40:
+                        a["texto"] = fontes.resumo_pagina(a["url"]) or a["texto"]
+                    return l, a
             return l, None
 
-        achou = 0
+        achou, com_resumo = 0, []
         with ThreadPoolExecutor(4) as grupo:
             for k, (l, a) in enumerate(grupo.map(procurar, alvos), 1):
-                self.progresso(f"Achando o link real das melhores: {k}/{len(alvos)}")
+                self.progresso(f"Completando o resumo das melhores: {k}/{len(alvos)}")
                 if not a:
                     continue
                 metricas = json.loads(l["metricas"] or "{}")
@@ -345,7 +352,17 @@ class Pesquisa:
                 sql("UPDATE itens SET url=?, texto=?, metricas=? WHERE id=?", a["url"], a["texto"],
                     json.dumps(metricas, ensure_ascii=False), l["id"])
                 achou += 1
+                if (a["texto"] or "").strip():
+                    com_resumo.append(l["id"])
         self.links_achados = f"{achou}/{len(alvos)}"
+        if com_resumo and argumentos and self.jev.ligado:
+            # tria de novo só os que ganharam resumo; o Decision confere de novo se já tinha conferido
+            for iid in com_resumo:
+                sql("UPDATE itens SET nota=NULL, extras=NULL WHERE id=?", iid)
+                if getattr(self, "conferente", None):
+                    self.conferente.vistos.discard(iid)
+            self.progresso(f"Triando de novo {len(com_resumo)} itens, agora com resumo")
+            self.triar(*argumentos)
 
     def triar(self, objetivo, pedido="", tipo="geral", criterios=(), temas=None, proprias=None):
         itens = sql("SELECT * FROM itens WHERE pesquisa=? AND nota IS NULL", self.pid)
@@ -432,6 +449,10 @@ class Conferente(threading.Thread):
         r = self.dec.avaliar(l)
         if not r:
             return
+        linhas = sql("SELECT * FROM itens WHERE id=?", iid)     # relê: o item pode ter sido triado de novo
+        if not linhas or linhas[0]["nota"] is None or linhas[0]["texto"] != l["texto"]:
+            return
+        l = linhas[0]
         try:
             extras = json.loads(l["extras"] or "{}")
         except ValueError:
